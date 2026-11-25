@@ -1,0 +1,41 @@
+@baseUrl = http://localhost:3000
+
+### 1. GET ALL PRODUCTS (Read All)
+GET {{baseUrl}}/products
+
+### 2. GET ADVANCED: STATISTIK PRODUK (Nilai Tambah - Count & Aggregate)
+GET {{baseUrl}}/products/stats
+
+### 3. GET ADVANCED: FILTER KATEGORI (Nilai Tambah - Where Query)
+GET {{baseUrl}}/products?kategori=Elektronik
+
+### 4. GET ADVANCED: FILTER KATEGORI FURNITUR
+GET {{baseUrl}}/products?kategori=Furnitur
+
+### 5. CREATE PRODUCT (Create)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "nama": "Smartwatch AMOLED Waterproof",
+  "harga": 799000,
+  "kategori": "Elektronik",
+  "stok": 25,
+  "deskripsi": "Layar AMOLED 1.43 inch dengan monitor detak jantung dan SpO2.",
+  "thumbnail": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500"
+}
+
+### 6. GET ONE PRODUCT (Ganti id dengan ID yang ada)
+GET {{baseUrl}}/products/Masukkkan-ID-Disini
+
+### 7. UPDATE PRODUCT (Update Partial via PATCH)
+PATCH {{baseUrl}}/products/Masukkkan-ID-Disini
+Content-Type: application/json
+
+{
+  "harga": 750000,
+  "stok": 30
+}
+
+### 8. DELETE PRODUCT (Delete)
+DELETE {{baseUrl}}/products/Masukkkan-ID-Disini
