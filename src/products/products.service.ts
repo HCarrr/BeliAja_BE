@@ -1,5 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { BuyProductDto } from './dto/buy-product.dto.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 
@@ -7,14 +13,12 @@ import { UpdateProductDto } from './dto/update-product.dto.js';
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // 1. Create - Menambah produk baru ke PostgreSQL
   async create(dto: CreateProductDto) {
     return this.prisma.product.create({
       data: dto,
     });
   }
 
-  // 2. Read All - Mengambil semua produk dengan opsional filter kategori
   async findAll(kategori?: string) {
     if (kategori) {
       return this.prisma.product.findMany({
@@ -33,7 +37,6 @@ export class ProductsService {
     });
   }
 
-  // 3. Read One - Mengambil detail 1 produk berdasarkan ID
   async findOne(id: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },
@@ -46,9 +49,8 @@ export class ProductsService {
     return product;
   }
 
-  // 4. Update - Mengubah sebagian atau seluruh data produk
   async update(id: string, dto: UpdateProductDto) {
-    await this.findOne(id); // Pastikan produk ada
+    await this.findOne(id);
 
     return this.prisma.product.update({
       where: { id },
@@ -56,16 +58,47 @@ export class ProductsService {
     });
   }
 
-  // 5. Delete - Menghapus produk dari PostgreSQL
   async remove(id: string) {
-    await this.findOne(id); // Pastikan produk ada
+    await this.findOne(id);
 
     return this.prisma.product.delete({
       where: { id },
     });
   }
 
-  // 6. Endpoint Lanjutan / Nilai Tambah - Statistik Ringkasan Produk
+  async buy(id: string, dto: BuyProductDto) {
+    const product = await this.findOne(id);
+
+    if (product.stok <= 0) {
+      throw new BadRequestException('Maaf, stok produk ini sedang habis.');
+    }
+
+    if (dto.jumlah > product.stok) {
+      throw new BadRequestException(
+        `Stok tidak mencukupi. Stok tersedia saat ini hanya ${product.stok} unit.`,
+      );
+    }
+
+    const updated = await this.prisma.product.update({
+      where: { id },
+      data: {
+        stok: {
+          decrement: dto.jumlah,
+        },
+      },
+    });
+
+    return {
+      orderId: `ORD-${randomUUID().slice(0, 8).toUpperCase()}`,
+      product: updated,
+      jumlah: dto.jumlah,
+      totalHarga: product.harga * dto.jumlah,
+      namaPembeli: dto.namaPembeli?.trim() || 'Guest',
+      alamat: dto.alamat?.trim() || '-',
+      purchasedAt: new Date().toISOString(),
+    };
+  }
+
   async getStatistics() {
     const totalProduk = await this.prisma.product.count();
     const agregasi = await this.prisma.product.aggregate({
